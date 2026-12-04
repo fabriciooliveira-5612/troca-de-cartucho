@@ -108,7 +108,7 @@ export function makeToken(userName) {
 
 export function verifyToken(req) {
   const secret = process.env.SESSION_SECRET;
-  const auth = req.headers.get('authorization') || '';
+  const auth = req.headers?.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!secret || !token) return null;
   const [payload, sig] = token.split('.');
@@ -139,23 +139,26 @@ export function checkPassword(userName, password) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function json(_res, status, body) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8' },
-  });
+export function json(res, status, body) {
+  res.status(status).json(body);
+  return res;
 }
 
 export async function readJson(req) {
-  try {
-    return await req.json();
-  } catch {
-    return {};
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
   }
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return {}; }
 }
 
-export function requireAuth(req) {
+export function requireAuth(req, res) {
   const user = verifyToken(req);
-  if (!user) return { user: null, error: json(null, 401, { error: 'Não autenticado. Faça login novamente.' }) };
+  if (!user) {
+    json(res, 401, { error: 'Não autenticado. Faça login novamente.' });
+    return { user: null, error: true };
+  }
   return { user };
 }
