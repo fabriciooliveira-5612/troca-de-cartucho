@@ -84,7 +84,8 @@
   .login-box .sub { text-align: center; color: #9db8bd; margin-bottom: 18px; }
   .point { border-bottom: 1px solid #24424a; padding: 9px 0; font-size: 14px; }
   .chart { display: flex; gap: 6px; margin: 12px 0 4px; }
-  .mcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .mcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .seg { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; overflow: hidden; }
   .mtotal { font-size: 11px; font-weight: 700; min-height: 14px; }
   .mbar { width: 100%; max-width: 36px; height: 150px; display: flex; flex-direction: column-reverse; border-radius: 5px 5px 0 0; overflow: hidden; background: #1c3238; }
   .seg.n { background: #3b82c4; } .seg.r { background: #b0793f; }
@@ -485,7 +486,11 @@ function renderIndicators() {
       </div>
       <div class="chart">${mData.map((m, i) => {
         const t = m.n + m.r;
-        return `<div class="mcol"><span class="mtotal">${t || ''}</span><div class="mbar" style="height:${Math.max(2, Math.round((t / maxM) * 150))}px">${t ? `<div class="seg r" style="height:${Math.round((m.r / t) * 100)}%"></div><div class="seg n" style="height:${Math.round((m.n / t) * 100)}%"></div>` : ''}</div><span class="mlab">${months[i]}</span></div>`;
+        const barH = Math.max(2, Math.round((t / maxM) * 150));
+        const nH = t ? Math.round((barH * m.n) / t) : 0;
+        const rH = t ? barH - nH : 0;
+        const inBar = (v, h) => (v && h >= 18 ? v : '');
+        return `<div class="mcol"><span class="mtotal">${t || ''}</span><div class="mbar" style="height:${barH}px">${t ? `<div class="seg r" style="height:${rH}px">${inBar(m.r, rH)}</div><div class="seg n" style="height:${nH}px">${inBar(m.n, nH)}</div>` : ''}</div><span class="mlab">${months[i]}</span></div>`;
       }).join('')}</div>
       <div class="legend"><span><span class="dot n"></span>N - Novo</span><span><span class="dot r"></span>R - Renovado</span></div>
     </div>
