@@ -353,10 +353,29 @@ $('saveBtn').onclick = async () => {
 };
 
 // ---------- Histórico ----------
+function fillHistHospitals() {
+  const city = $('fltCity').value;
+  const prev = $('fltHospital').value;
+  const list = state.catalog.hospitals.filter((h) => !city || h.city === city);
+  $('fltHospital').innerHTML = '<option value="">Todos</option>' + list.map((h) => `<option>${esc(h.code)}</option>`).join('');
+  $('fltHospital').value = list.some((h) => h.code === prev) ? prev : '';
+}
+function fillHistSectors() {
+  const hosp = $('fltHospital').value;
+  const city = $('fltCity').value;
+  const prev = $('fltSector').value;
+  const cityOf = (code) => (state.catalog.hospitals.find((h) => h.code === code) || {}).city;
+  const list = [...new Set(state.catalog.sectors
+    .filter((x) => (!hosp || x.hospital === hosp) && (!city || cityOf(x.hospital) === city))
+    .map((x) => x.sector))].sort();
+  $('fltSector').innerHTML = '<option value="">Todos</option>' + list.map((x) => `<option>${esc(x)}</option>`).join('');
+  $('fltSector').value = list.includes(prev) ? prev : '';
+}
 function fillFilterSelects() {
-  $('fltHospital').innerHTML = '<option value="">Todos</option>' + state.catalog.hospitals.map((h) => `<option>${esc(h.code)}</option>`).join('');
-  $('fltSector').innerHTML = '<option value="">Todos</option>' + [...new Set(state.catalog.sectors.map((s) => s.sector))].sort().map((s) => `<option>${esc(s)}</option>`).join('');
-  ['fltCity', 'fltHospital', 'fltSector', 'fltFrom', 'fltTo'].forEach((id) => $(id).addEventListener('change', renderHistory));
+  fillHistHospitals(); fillHistSectors();
+  $('fltCity').addEventListener('change', () => { fillHistHospitals(); fillHistSectors(); renderHistory(); });
+  $('fltHospital').addEventListener('change', () => { fillHistSectors(); renderHistory(); });
+  ['fltSector', 'fltFrom', 'fltTo'].forEach((id) => $(id).addEventListener('change', renderHistory));
 }
 async function loadExchanges() {
   const data = await api('/api/exchanges');
@@ -413,7 +432,8 @@ function renderIndicators() {
   // Filtros do gráfico de trocas por mês
   const year = $('indYear') ? $('indYear').value : '';
   const hosp = $('indHosp') ? $('indHosp').value : '';
-  const sec = $('indSec') ? $('indSec').value : '';
+  const secRaw = $('indSec') ? $('indSec').value : '';
+  const sec = (!hosp || !secRaw || state.catalog.sectors.some((x) => x.hospital === hosp && x.sector === secRaw)) ? secRaw : '';
   const mlist = list.filter((r) => (!year || r.date.startsWith(year)) && (!hosp || r.hospital === hosp) && (!sec || r.sector === sec));
   const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   const mData = months.map((_, i) => {
@@ -461,7 +481,7 @@ function renderIndicators() {
       <div class="grid2">
         <div class="field"><label>Ano</label><select id="indYear">${[...new Set(state.exchanges.map((r) => r.date.slice(0, 4)))].sort().reverse().map((y) => `<option>${y}</option>`).join('')}</select></div>
         <div class="field"><label>Hospital</label><select id="indHosp"><option value="">Todos os hospitais</option>${state.catalog.hospitals.map((h) => `<option${hosp === h.code ? ' selected' : ''}>${esc(h.code)}</option>`).join('')}</select></div>
-        <div class="field"><label>Setor</label><select id="indSec"><option value="">Todos os setores</option>${[...new Set(state.catalog.sectors.map((x) => x.sector))].sort().map((x) => `<option${sec === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+        <div class="field"><label>Setor</label><select id="indSec"><option value="">Todos os setores</option>${[...new Set(state.catalog.sectors.filter((x) => !hosp || x.hospital === hosp).map((x) => x.sector))].sort().map((x) => `<option${sec === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       </div>
       <div class="chart">${mData.map((m, i) => {
         const t = m.n + m.r;
