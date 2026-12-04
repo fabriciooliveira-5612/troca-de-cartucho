@@ -163,12 +163,32 @@
       <div class="field"><label>Cidade</label><select id="indCity"><option value="">Todas as cidades</option><option>Fortaleza - CE</option><option>Teresina - PI</option></select></div>
       <div id="indBody"></div>
     </section>
+
+    <section id="tab-conta" class="hidden">
+      <h2>Conta</h2>
+      <p class="muted" id="contaUser"></p>
+      <div class="card">
+        <h3>Trocar senha</h3>
+        <div class="field"><label>Senha atual</label><input id="pwCurrent" type="password" autocomplete="current-password" placeholder="Digite sua senha atual"></div>
+        <div class="field"><label>Nova senha</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></div>
+        <div class="field"><label>Confirmar nova senha</label><input id="pwConfirm" type="password" autocomplete="new-password" placeholder="Digite a nova senha de novo"></div>
+        <div id="pwMsg"></div>
+        <button class="big-btn" id="changePwBtn" type="button" style="font-size:16px;padding:12px">Trocar senha</button>
+      </div>
+      <div class="card">
+        <h3>Backup dos dados</h3>
+        <p class="muted" style="margin-top:0">Baixa um arquivo com todas as trocas cadastradas e todos os setores, para você guardar como cópia de segurança.</p>
+        <div id="bkMsg"></div>
+        <button class="big-btn" id="backupBtn" type="button" style="font-size:16px;padding:12px">Baixar backup (JSON)</button>
+      </div>
+    </section>
   </main>
 
   <nav id="bottomNav" class="hidden">
     <button type="button" data-tab="cadastrar" class="sel">+ Cadastrar</button>
     <button type="button" data-tab="historico">Histórico</button>
     <button type="button" data-tab="indicadores">Indicadores</button>
+    <button type="button" data-tab="conta">Conta</button>
   </nav>
 </div>
 
@@ -225,6 +245,7 @@ async function enterApp() {
     $('loginView').classList.add('hidden');
     $('mainView').classList.remove('hidden'); $('bottomNav').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
     $('fLauncher').value = state.user + ' (você)';
+    $('contaUser').textContent = 'Logado como ' + state.user + '.';
     $('fDate').value = todayIso();
     renderHospitals(); renderSectorList(); fillFilterSelects();
     await loadExchanges();
@@ -237,7 +258,7 @@ async function enterApp() {
 
 // ---------- Navegação ----------
 function showTab(name) {
-  ['cadastrar', 'historico', 'indicadores'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  ['cadastrar', 'historico', 'indicadores', 'conta'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
   document.querySelectorAll('#bottomNav button').forEach((b) => b.classList.toggle('sel', b.dataset.tab === name));
   if (name === 'indicadores') renderIndicators();
   if (name === 'historico') renderHistory();
@@ -420,6 +441,34 @@ function renderIndicators() {
     </div>`;
 }
 $('indCity').addEventListener('change', renderIndicators);
+
+// ---------- Conta: trocar senha e backup ----------
+$('changePwBtn').onclick = async () => {
+  $('pwMsg').innerHTML = '';
+  const cur = $('pwCurrent').value, nw = $('pwNew').value, cf = $('pwConfirm').value;
+  if (!cur || !nw || !cf) { $('pwMsg').innerHTML = '<div class="err">Preencha os três campos.</div>'; return; }
+  if (nw.length < 8) { $('pwMsg').innerHTML = '<div class="err">A nova senha precisa ter pelo menos 8 caracteres.</div>'; return; }
+  if (nw !== cf) { $('pwMsg').innerHTML = '<div class="err">A nova senha e a confirmação não são iguais.</div>'; return; }
+  try {
+    await api('/api/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: cur, newPassword: nw }) });
+    $('pwCurrent').value = ''; $('pwNew').value = ''; $('pwConfirm').value = '';
+    $('pwMsg').innerHTML = '<div class="ok">Senha trocada com sucesso. Use a nova senha no próximo login.</div>';
+  } catch (e) { $('pwMsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+$('backupBtn').onclick = async () => {
+  $('bkMsg').innerHTML = '';
+  try {
+    const data = await api('/api/backup');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const d = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-troca-de-cartucho-${d}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('bkMsg').innerHTML = `<div class="ok">Backup baixado com ${data.totalExchanges} troca(s) registrada(s).</div>`;
+  } catch (e) { $('bkMsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
 
 // ---------- Início ----------
 if (state.token && state.user) { enterApp(); }

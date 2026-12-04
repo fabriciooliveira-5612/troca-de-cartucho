@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   if (!USERS.some((u) => u.name === name)) {
     return json(res, 401, { error: 'Escolha um dos três nomes.' });
   }
-  if (!password || !checkPassword(name, password)) {
+  if (!password || !(await checkPassword(name, password))) {
     return json(res, 401, { error: 'Senha incorreta. Confira e tente de novo.' });
   }
   return json(res, 200, { token: makeToken(name), user: name });

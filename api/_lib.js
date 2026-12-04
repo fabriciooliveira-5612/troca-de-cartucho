@@ -76,6 +76,10 @@ export async function ensureSchema(sql) {
     launcher TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT now()
   )`;
+  await sql`CREATE TABLE IF NOT EXISTS user_passwords (
+    name TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL
+  )`;
   await sql`CREATE TABLE IF NOT EXISTS sectors (
     hospital TEXT NOT NULL,
     sector TEXT NOT NULL,
@@ -129,14 +133,36 @@ export function hashPassword(pw) {
   return createHmac('sha256', 'troca-de-cartucho').update(String(pw)).digest('hex');
 }
 
-export function checkPassword(userName, password) {
+// A senha pode ser trocada pelo próprio usuário no app: a nova senha fica
+// guardada (com hash) na tabela user_passwords e passa a valer no lugar da
+// senha inicial da variável de ambiente.
+export async function getStoredPasswordHash(userName) {
+  try {
+    const sql = getDb();
+    const rows = await sql`SELECT password_hash FROM user_passwords WHERE name = ${userName}`;
+    if (rows.length) return rows[0].password_hash;
+  } catch {}
+  const user = USERS.find((u) => u.name === userName);
+  const expected = user ? process.env[user.env] : '';
+  return expected ? hashPassword(expected) : '';
+}
+
+export async function checkPassword(userName, password) {
   const user = USERS.find((u) => u.name === userName);
   if (!user) return false;
-  const expected = process.env[user.env];
-  if (!expected) return false;
+  const expectedHash = await getStoredPasswordHash(userName);
+  if (!expectedHash) return false;
   const a = Buffer.from(hashPassword(password));
-  const b = Buffer.from(hashPassword(expected));
+  const b = Buffer.from(expectedHash);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function setPassword(userName, newPassword) {
+  const sql = getDb();
+  await ensureSchema(sql);
+  await sql`INSERT INTO user_passwords (name, password_hash)
+    VALUES (${userName}, ${hashPassword(newPassword)})
+    ON CONFLICT (name) DO UPDATE SET password_hash = ${hashPassword(newPassword)}`;
 }
 
 export function json(res, status, body) {
