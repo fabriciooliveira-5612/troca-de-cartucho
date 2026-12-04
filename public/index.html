@@ -83,6 +83,21 @@
   .login-box .logo { font-size: 26px; font-weight: 800; text-align: center; margin-bottom: 4px; }
   .login-box .sub { text-align: center; color: #9db8bd; margin-bottom: 18px; }
   .point { border-bottom: 1px solid #24424a; padding: 9px 0; font-size: 14px; }
+  .chart { display: flex; gap: 6px; margin: 12px 0 4px; }
+  .mcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .mtotal { font-size: 11px; font-weight: 700; min-height: 14px; }
+  .mbar { width: 100%; max-width: 36px; height: 150px; display: flex; flex-direction: column-reverse; border-radius: 5px 5px 0 0; overflow: hidden; background: #1c3238; }
+  .seg.n { background: #3b82c4; } .seg.r { background: #b0793f; }
+  .mlab { font-size: 11px; color: #9db8bd; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: #9db8bd; margin-top: 8px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .dot.n { background: #3b82c4; } .dot.r { background: #b0793f; }
+  .prow { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 14px; }
+  .prow .k { color: #9db8bd; }
+  .est-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .est-box { background: #1c3238; border-radius: 10px; padding: 12px; }
+  .est-box .big { font-size: 28px; font-weight: 800; }
+  .est-box .det { font-size: 13px; color: #cfe3e6; margin-top: 6px; line-height: 1.6; }
   .point:last-child { border-bottom: 0; }
   .point .p-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .point .p-meta { color: #9db8bd; font-size: 13px; margin-top: 3px; }
@@ -160,7 +175,11 @@
 
     <section id="tab-indicadores" class="hidden">
       <h2>Indicadores</h2>
-      <div class="field"><label>Cidade</label><select id="indCity"><option value="">Todas as cidades</option><option>Fortaleza - CE</option><option>Teresina - PI</option></select></div>
+      <div class="chips" id="indCityChips">
+        <button type="button" class="chip sel" data-city="">Todas as cidades</button>
+        <button type="button" class="chip" data-city="Fortaleza - CE">Fortaleza - CE</button>
+        <button type="button" class="chip" data-city="Teresina - PI">Teresina - PI</button>
+      </div>
       <div id="indBody"></div>
     </section>
 
@@ -195,7 +214,7 @@
 <script>
 const USERS = ['Fabrício de Oliveira', 'Ygor Ricarte', 'Jairo Arraes'];
 const $ = (id) => document.getElementById(id);
-const state = { token: localStorage.getItem('tc_token') || '', user: localStorage.getItem('tc_user') || '', catalog: null, exchanges: [], form: { hospital: '', sector: '', equipment: '', model: '', type: '' } };
+const state = { token: localStorage.getItem('tc_token') || '', user: localStorage.getItem('tc_user') || '', catalog: null, exchanges: [], indCity: '', form: { hospital: '', sector: '', equipment: '', model: '', type: '' } };
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
@@ -373,31 +392,46 @@ function renderHistory() {
 // ---------- Indicadores ----------
 function barRows(entries) {
   const max = Math.max(1, ...entries.map(([, v]) => v));
+  const tot = entries.reduce((a, [, v]) => a + v, 0) || 1;
   return entries.map(([label, v]) => `
     <div class="bar-row"><span class="lbl">${esc(label)}</span>
     <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.round((v / max) * 100)}%"></span></span>
-    <span class="num">${v}</span></div>`).join('');
+    <span class="num">${v} (${Math.round((v / tot) * 100)}%)</span></div>`).join('');
 }
 function countBy(list, key) {
   const m = new Map();
   list.forEach((r) => { const k = r[key] || '—'; m.set(k, (m.get(k) || 0) + 1); });
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
+function fmtBR(n, dec = 1) { return n.toFixed(dec).replace('.', ','); }
 function renderIndicators() {
-  const city = $('indCity').value;
+  const city = state.indCity || '';
   const list = state.exchanges.filter((r) => !city || r.city === city);
   const total = list.length;
   const nNovo = list.filter((r) => r.model === 'N - Novo').length;
   const nRen = total - nNovo;
+  // Filtros do gráfico de trocas por mês
+  const year = $('indYear') ? $('indYear').value : '';
+  const hosp = $('indHosp') ? $('indHosp').value : '';
+  const sec = $('indSec') ? $('indSec').value : '';
+  const mlist = list.filter((r) => (!year || r.date.startsWith(year)) && (!hosp || r.hospital === hosp) && (!sec || r.sector === sec));
+  const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const mData = months.map((_, i) => {
+    const mm = String(i + 1).padStart(2, '0');
+    const rows = mlist.filter((r) => r.date.slice(5, 7) === mm);
+    return { n: rows.filter((r) => r.model === 'N - Novo').length, r: rows.filter((r) => r.model !== 'N - Novo').length };
+  });
+  const maxM = Math.max(1, ...mData.map((m) => m.n + m.r));
+  // Tabelas por mês (totais e por tipo) — mantidas
   const byMonth = new Map();
   list.forEach((r) => { const ym = r.date.slice(0, 7); const e = byMonth.get(ym) || { total: 0, n: 0, r: 0 }; e.total++; if (r.model === 'N - Novo') e.n++; else e.r++; byMonth.set(ym, e); });
-  const months = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const monthsSorted = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const byTypeMonth = new Map();
   list.filter((r) => r.cartridgeType).forEach((r) => { const ym = r.date.slice(0, 7); const e = byTypeMonth.get(ym) || { '150': 0, '300': 0, '450': 0, total: 0 }; e[r.cartridgeType] = (e[r.cartridgeType] || 0) + 1; e.total++; byTypeMonth.set(ym, e); });
   const typeMonths = [...byTypeMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   // Por ponto ativo
   const points = new Map();
-  list.forEach((r) => { const k = r.hospital + ' - ' + r.sector; const e = points.get(k) || { hospital: r.hospital, sector: r.sector, equipment: r.equipment, dates: [] }; e.dates.push(r.date); points.set(k, e); });
+  list.forEach((r) => { const k = r.hospital + ' - ' + r.sector; const e = points.get(k) || { hospital: r.hospital, sector: r.sector, equipment: r.equipment, city: r.city, dates: [] }; e.dates.push(r.date); points.set(k, e); });
   const today = todayIso();
   const pointRows = [...points.values()].map((p) => {
     const dates = p.dates.slice().sort();
@@ -408,39 +442,68 @@ function renderIndicators() {
     const next = interval ? new Date(new Date(last).getTime() + interval * 86400000).toISOString().slice(0, 10) : null;
     return { ...p, n, last, interval, next, late: next ? next < today : false };
   }).sort((a, b) => (a.next || '9999').localeCompare(b.next || '9999'));
-  // Estimativa de consumo: pontos com 3+ trocas, ritmo = 30/intervalo e 90/intervalo
+  // Estimativa de consumo
   const active = pointRows.filter((p) => p.n >= 3 && p.interval);
-  const est = { d30: 0, d90: 0, eq: {}, model: {} };
-  active.forEach((p) => { est.d30 += 30 / p.interval; est.d90 += 90 / p.interval; est.eq[p.equipment] = (est.eq[p.equipment] || 0) + 30 / p.interval; });
+  const est = { d30: 0, d90: 0, eq30: {}, eq90: {} };
+  active.forEach((p) => { est.d30 += 30 / p.interval; est.d90 += 90 / p.interval; est.eq30[p.equipment] = (est.eq30[p.equipment] || 0) + 30 / p.interval; est.eq90[p.equipment] = (est.eq90[p.equipment] || 0) + 90 / p.interval; });
   const activeEx = list.filter((r) => active.some((p) => p.hospital === r.hospital && p.sector === r.sector));
   const propN = activeEx.length ? activeEx.filter((r) => r.model === 'N - Novo').length / activeEx.length : 0.5;
+  const estDet = (tot, eq, prop) => `GEM 3500: ${fmtBR(eq['GEM 3500'] || 0)}<br>GEM 5000: ${fmtBR(eq['GEM 5000'] || 0)}<br>N - Novo: ${fmtBR(tot * prop)}<br>R - Renovado: ${fmtBR(tot * (1 - prop))}`;
   $('indBody').innerHTML = `
     <div class="card"><h3>Total de trocas</h3><div style="font-size:34px;font-weight:800">${total}</div>
     <div class="muted">${nNovo} Novo · ${nRen} Renovado</div></div>
     <div class="card"><h3>Por hospital</h3>${barRows(countBy(list, 'hospital')) || '<p class="muted">Sem registros.</p>'}</div>
     <div class="card"><h3>Por equipamento</h3>${barRows(countBy(list, 'equipment')) || '<p class="muted">Sem registros.</p>'}</div>
+    <div class="card"><h3>Novo x Renovado</h3>${barRows([['N - Novo', nNovo], ['R - Renovado', nRen]].filter(([, v]) => v > 0)) || '<p class="muted">Sem registros.</p>'}</div>
+    <div class="card"><h3>Por usuário</h3>${barRows(countBy(list, 'launcher')) || '<p class="muted">Sem registros.</p>'}</div>
     <div class="card"><h3>Por tipo de cartucho</h3>${barRows(countBy(list.filter((r) => r.cartridgeType), 'cartridgeType').map(([k, v]) => [k + ' amostras', v])) || '<p class="muted">Nenhuma troca com tipo informado neste filtro. Os registros antigos importados do vídeo não têm tipo de cartucho.</p>'}</div>
+    <div class="card"><h3>Trocas por mês</h3>
+      <div class="grid2">
+        <div class="field"><label>Ano</label><select id="indYear">${[...new Set(state.exchanges.map((r) => r.date.slice(0, 4)))].sort().reverse().map((y) => `<option>${y}</option>`).join('')}</select></div>
+        <div class="field"><label>Hospital</label><select id="indHosp"><option value="">Todos os hospitais</option>${state.catalog.hospitals.map((h) => `<option${hosp === h.code ? ' selected' : ''}>${esc(h.code)}</option>`).join('')}</select></div>
+        <div class="field"><label>Setor</label><select id="indSec"><option value="">Todos os setores</option>${[...new Set(state.catalog.sectors.map((x) => x.sector))].sort().map((x) => `<option${sec === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      </div>
+      <div class="chart">${mData.map((m, i) => {
+        const t = m.n + m.r;
+        return `<div class="mcol"><span class="mtotal">${t || ''}</span><div class="mbar" style="height:${Math.max(2, Math.round((t / maxM) * 150))}px">${t ? `<div class="seg r" style="height:${Math.round((m.r / t) * 100)}%"></div><div class="seg n" style="height:${Math.round((m.n / t) * 100)}%"></div>` : ''}</div><span class="mlab">${months[i]}</span></div>`;
+      }).join('')}</div>
+      <div class="legend"><span><span class="dot n"></span>N - Novo</span><span><span class="dot r"></span>R - Renovado</span></div>
+    </div>
     <div class="card"><h3>Tipos de cartucho por mês</h3>
       <div class="trow head ctype"><span>Mês</span><span class="c">150</span><span class="c">300</span><span class="c">450</span><span class="c">Total</span></div>
       ${typeMonths.map(([ym, e]) => `<div class="trow ctype"><span>${monthLabel(ym)}</span><span class="c">${e['150'] || 0}</span><span class="c">${e['300'] || 0}</span><span class="c">${e['450'] || 0}</span><span class="c t">${e.total}</span></div>`).join('') || '<p class="muted">Nenhuma troca com tipo informado.</p>'}
     </div>
     <div class="card"><h3>Trocas por mês</h3>
       <div class="trow head month"><span>Mês</span><span class="c">Total</span><span class="c">Novos</span><span class="c">Renovados</span></div>
-      ${months.map(([ym, e]) => `<div class="trow month"><span>${monthLabel(ym)}</span><span class="c t">${e.total}</span><span class="c n">${e.n}</span><span class="c r">${e.r}</span></div>`).join('') || '<p class="muted">Sem registros.</p>'}
+      ${monthsSorted.map(([ym, e]) => `<div class="trow month"><span>${monthLabel(ym)}</span><span class="c t">${e.total}</span><span class="c n">${e.n}</span><span class="c r">${e.r}</span></div>`).join('') || '<p class="muted">Sem registros.</p>'}
     </div>
-    <div class="card"><h3>Por usuário</h3>${barRows(countBy(list, 'launcher')) || '<p class="muted">Sem registros.</p>'}</div>
     <div class="card"><h3>Por ponto ativo</h3>
-      ${pointRows.map((p) => `<div class="point"><div class="p-top"><strong>${esc(p.hospital)} - ${esc(p.sector)}</strong>${p.late ? '<span class="badge late">Atrasado</span>' : ''}</div>
-      <div class="p-meta">Trocas ${p.n} · Última ${fmtDate(p.last)}${p.interval ? ` · Intervalo médio ${p.interval.toFixed(1)} dias · Próxima estimada ${fmtDate(p.next)}` : ''}</div></div>`).join('') || '<p class="muted">Sem registros.</p>'}
+      ${pointRows.map((p) => `<div class="point" style="border:1px solid #24424a;border-radius:12px;padding:12px;margin:10px 0">
+        <div class="p-top"><strong>${esc(p.hospital)} - ${esc(p.sector)}</strong>${p.late ? '<span class="badge late">⚠ Atrasado</span>' : ''}</div>
+        <div class="p-meta">${esc(p.city)} · ${esc(p.equipment)}</div>
+        <div class="prow"><span class="k">Trocas</span><strong>${p.n}</strong></div>
+        <div class="prow"><span class="k">Última</span><strong>${fmtDate(p.last)}</strong></div>
+        <div class="prow"><span class="k">Intervalo médio</span><strong>${p.interval ? p.interval.toFixed(1).replace('.', ',') + ' dias' : '—'}</strong></div>
+        <div class="prow"><span class="k">Próxima estimada</span><strong>${p.next ? fmtDate(p.next) : '—'}</strong></div>
+      </div>`).join('') || '<p class="muted">Sem registros.</p>'}
     </div>
     <div class="card"><h3>Estimativa de consumo</h3>
-      <p class="muted" style="margin-top:0">Estimativa pelo ritmo histórico de cada ponto (intervalo médio). Considera apenas pontos com 3 ou mais trocas (${active.length} de ${pointRows.length} pontos).</p>
-      <p>Próximos 30 dias: <strong>≈ ${est.d30.toFixed(0)}</strong> &nbsp;·&nbsp; Próximos 90 dias: <strong>≈ ${est.d90.toFixed(0)}</strong></p>
-      <p class="muted">30 dias por equipamento: ${Object.entries(est.eq).map(([k, v]) => `${esc(k)}: ${v.toFixed(1)}`).join(' · ') || '—'}<br>
-      30 dias por modelo: N - Novo: ${(est.d30 * propN).toFixed(1)} · R - Renovado: ${(est.d30 * (1 - propN)).toFixed(1)}</p>
+      <p class="muted" style="margin-top:0">Estimativa pelo ritmo histórico de cada ponto (dias + intervalo médio). Considera apenas pontos com 3 ou mais trocas (${active.length} de ${pointRows.length} pontos).</p>
+      <div class="est-boxes">
+        <div class="est-box"><div class="muted">Próximos 30 dias</div><div class="big">≈ ${Math.round(est.d30)}</div><div class="det">${estDet(est.d30, est.eq30, propN)}</div></div>
+        <div class="est-box"><div class="muted">Próximos 90 dias</div><div class="big">≈ ${Math.round(est.d90)}</div><div class="det">${estDet(est.d90, est.eq90, propN)}</div></div>
+      </div>
     </div>`;
+  if ($('indYear')) $('indYear').value = year || [...new Set(state.exchanges.map((r) => r.date.slice(0, 4)))].sort().reverse()[0];
+  ['indYear', 'indHosp', 'indSec'].forEach((id) => { const el = $(id); if (el) el.addEventListener('change', renderIndicators); });
 }
-$('indCity').addEventListener('change', renderIndicators);
+
+// ---------- Indicadores: filtro de cidade em chips ----------
+document.querySelectorAll('#indCityChips .chip').forEach((b) => b.onclick = () => {
+  state.indCity = b.dataset.city;
+  document.querySelectorAll('#indCityChips .chip').forEach((x) => x.classList.toggle('sel', x === b));
+  renderIndicators();
+});
 
 // ---------- Conta: trocar senha e backup ----------
 $('changePwBtn').onclick = async () => {
