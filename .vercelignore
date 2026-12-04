@@ -1,0 +1,8 @@
+hidden_files
+scripts
+data
+README.md
+.env.example
+.gitignore
+package.json
+package-lock.json

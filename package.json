@@ -1,0 +1,1 @@
+{"dependencies":{"@neondatabase/serverless":"^0.10.4","dotenv":"^16.4.5"},"description":"Troca de Cartucho — cadastro de troca de cartucho por hospital, com login para 3 usuários e banco compartilhado (Neon Postgres na Vercel).","name":"troca-de-cartucho","private":true,"scripts":{"seed":"node scripts/seed.mjs"},"type":"module","version":"1.0.0"}

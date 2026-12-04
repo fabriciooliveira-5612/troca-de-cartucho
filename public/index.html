@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troca de Cartucho</title>
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { overflow-x: clip; width: 100%; margin: 0; padding: 0; }
+  body { background: #0e1b20; color: #e8f1f2; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.4; }
+  #app { max-width: 560px; margin: 0 auto; padding: 12px 14px 90px; width: 100%; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 2px 14px; }
+  header h1 { font-size: 20px; margin: 0; text-align: center; flex: 1; }
+  header button { background: #1c3238; color: #cfe3e6; border: 1px solid #2c4a52; border-radius: 999px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+  h2 { font-size: 18px; margin: 18px 0 8px; }
+  .card { background: #16282d; border: 1px solid #24424a; border-radius: 14px; padding: 14px; margin: 10px 0; width: 100%; }
+  .card h3 { margin: 0 0 10px; font-size: 16px; }
+  .muted { color: #9db8bd; font-size: 13px; }
+  .step { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }
+  .step .n { background: #2a9aa8; color: #fff; width: 30px; height: 30px; min-width: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .step h3 { margin: 0; font-size: 17px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: #1c3238; border: 1px solid #2c4a52; color: #e8f1f2; border-radius: 10px; padding: 10px 12px; font-size: 15px; cursor: pointer; text-align: left; }
+  .chip.sel { background: #2a9aa8; border-color: #2a9aa8; color: #fff; }
+  .chip small { display: block; color: #9db8bd; font-size: 12px; }
+  .chip.sel small { color: #d8f0f2; }
+  .city-label { font-size: 13px; color: #9db8bd; margin: 10px 0 6px; font-weight: 700; }
+  .equip-box { border: 2px dashed #2c4a52; border-radius: 10px; padding: 12px; text-align: center; color: #cfe3e6; }
+  input, select { width: 100%; max-width: 100%; min-width: 0; background: #1c3238; border: 1px solid #2c4a52; color: #e8f1f2; border-radius: 10px; padding: 11px 12px; font-size: 16px; }
+  input[type="date"] { max-width: 100%; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .field label { display: block; font-size: 13px; color: #9db8bd; margin: 0 0 5px; }
+  .field { margin: 8px 0; }
+  .big-btn { width: 100%; background: #2a9aa8; color: #fff; border: 0; border-radius: 12px; padding: 15px; font-size: 18px; font-weight: 700; cursor: pointer; margin-top: 16px; }
+  .big-btn:disabled { background: #1c3238; color: #7fa3a8; cursor: not-allowed; }
+  .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .opt { background: #1c3238; border: 1px solid #2c4a52; color: #e8f1f2; border-radius: 12px; padding: 14px 8px; font-size: 16px; cursor: pointer; text-align: center; }
+  .opt.sel { background: #2a9aa8; border-color: #2a9aa8; color: #fff; }
+  .opt .big { font-size: 26px; font-weight: 800; display: block; }
+  .opt .big.n { color: #7ee2a8; } .opt.sel .big.n { color: #fff; }
+  .opt .big.r { color: #f0b25e; } .opt.sel .big.r { color: #fff; }
+  .badge { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .badge.n { background: #1d4d33; color: #7ee2a8; }
+  .badge.r { background: #5a3a17; color: #f0b25e; }
+  .badge.late { background: #5a1f1f; color: #ff9a9a; }
+  .badge.type { background: #24424a; color: #cfe3e6; }
+  .rec { background: #16282d; border: 1px solid #24424a; border-radius: 14px; padding: 13px; margin: 10px 0; width: 100%; }
+  .rec .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .rec .meta { color: #9db8bd; font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }
+  .rec .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .rec .foot .by { color: #9db8bd; font-size: 13px; overflow-wrap: anywhere; }
+  .del { background: none; border: 0; color: #ff9a9a; text-decoration: underline; font-size: 14px; cursor: pointer; padding: 4px; }
+  .del.confirm { color: #fff; background: #8a2a2a; border-radius: 8px; text-decoration: none; padding: 6px 10px; }
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 34px; align-items: center; gap: 8px; margin: 8px 0; }
+  .bar-row .lbl { overflow-wrap: anywhere; font-size: 14px; }
+  .bar-row .num { text-align: right; font-weight: 700; }
+  .bar-track { background: #1c3238; border-radius: 999px; height: 12px; overflow: hidden; }
+  .bar-fill { background: #2a9aa8; height: 100%; border-radius: 999px; }
+  .trow { display: grid; gap: 6px; align-items: center; padding: 7px 0; border-bottom: 1px solid #24424a; font-size: 14px; }
+  .trow.head { color: #9db8bd; font-weight: 700; font-size: 13px; }
+  .trow.month { grid-template-columns: minmax(0, 1.4fr) 44px 52px 74px; }
+  .trow.month .c, .trow.ctype .c { text-align: right; }
+  .trow.month .c:first-child, .trow.ctype .c:first-child { text-align: left; }
+  .trow.ctype { grid-template-columns: minmax(0, 1.3fr) 40px 40px 40px 44px; }
+  .trow .c.n { color: #7ee2a8; font-weight: 700; }
+  .trow .c.r { color: #f0b25e; font-weight: 700; }
+  .trow .c.t { font-weight: 700; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #122025; border-top: 1px solid #24424a; display: flex; justify-content: space-around; padding: 8px 0 calc(10px + env(safe-area-inset-bottom)); z-index: 10; }
+  nav button { background: none; border: 0; color: #9db8bd; font-size: 14px; cursor: pointer; padding: 6px 10px; }
+  nav button.sel { color: #2a9aa8; font-weight: 700; }
+  .hidden { display: none !important; }
+  .err { background: #5a1f1f; color: #ffd2d2; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .ok { background: #1d4d33; color: #c9f2d8; border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .login-box { max-width: 420px; margin: 40px auto 0; width: 100%; }
+  .login-box .logo { font-size: 26px; font-weight: 800; text-align: center; margin-bottom: 4px; }
+  .login-box .sub { text-align: center; color: #9db8bd; margin-bottom: 18px; }
+  .point { border-bottom: 1px solid #24424a; padding: 9px 0; font-size: 14px; }
+  .point:last-child { border-bottom: 0; }
+  .point .p-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .point .p-meta { color: #9db8bd; font-size: 13px; margin-top: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Troca de Cartucho</h1>
+    <button id="logoutBtn" class="hidden" type="button">Sair</button>
+  </header>
+
+  <!-- LOGIN -->
+  <section id="loginView" class="login-box">
+    <div class="logo">Troca de Cartucho</div>
+    <div class="sub">Cadastro de Troca de Cartucho</div>
+    <div class="card">
+      <div class="field"><label>Quem está entrando</label><div class="chips" id="loginNames"></div></div>
+      <div class="field"><label>Senha</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
+      <div id="loginErr" class="err hidden"></div>
+      <button class="big-btn" id="loginBtn" type="button">Entrar</button>
+      <p class="muted" style="margin:12px 0 0">Acesso só para Fabrício de Oliveira, Ygor Ricarte e Jairo Arraes. A sessão fica lembrada neste aparelho por 30 dias.</p>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <main id="mainView" class="hidden">
+    <section id="tab-cadastrar">
+      <div id="saveMsg"></div>
+      <div class="step"><span class="n">1</span><h3>Hospital</h3></div>
+      <div id="hospitalList"></div>
+      <div class="step"><span class="n">2</span><h3>Setor</h3></div>
+      <div id="sectorList" class="chips"></div>
+      <div id="newSectorBox" class="card hidden">
+        <h3 style="margin-top:0">Cadastrar setor novo</h3>
+        <div class="field"><label>Nome do setor</label><input id="newSectorName" type="text" placeholder="Ex.: UTI 2"></div>
+        <div class="field"><label>Equipamento</label><select id="newSectorEquip"><option>GEM 3500</option><option>GEM 5000</option></select></div>
+        <div id="newSectorErr" class="err hidden"></div>
+        <button class="big-btn" id="addSectorBtn" type="button" style="font-size:16px;padding:12px">Salvar setor novo</button>
+      </div>
+      <button class="chip" id="showNewSectorBtn" type="button" style="margin-top:8px">+ Cadastrar setor novo</button>
+      <div class="step"><span class="n">3</span><h3>Equipamento</h3></div>
+      <div class="equip-box" id="equipBox">Escolha o setor para ver o equipamento</div>
+      <div class="step"><span class="n">4</span><h3>Data</h3></div>
+      <input id="fDate" type="date">
+      <div class="step"><span class="n">5</span><h3>Modelo do cartucho</h3></div>
+      <div class="model-grid">
+        <button class="opt" type="button" data-model="N - Novo"><span class="big n">N</span>Novo</button>
+        <button class="opt" type="button" data-model="R - Renovado"><span class="big r">R</span>Renovado</button>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Quem está lançando</label><input id="fLauncher" type="text" readonly></div>
+      <div class="step"><span class="n">6</span><h3>Tipo do cartucho</h3></div>
+      <div class="type-grid">
+        <button class="opt" type="button" data-type="150"><span class="big">150</span>amostras</button>
+        <button class="opt" type="button" data-type="300"><span class="big">300</span>amostras</button>
+        <button class="opt" type="button" data-type="450"><span class="big">450</span>amostras</button>
+      </div>
+      <button class="big-btn" id="saveBtn" type="button" disabled>Salvar troca</button>
+    </section>
+
+    <section id="tab-historico" class="hidden">
+      <h2>Histórico</h2>
+      <div class="card">
+        <div class="grid2">
+          <div class="field"><label>Cidade</label><select id="fltCity"><option value="">Todas</option><option>Fortaleza - CE</option><option>Teresina - PI</option></select></div>
+          <div class="field"><label>Hospital</label><select id="fltHospital"><option value="">Todos</option></select></div>
+          <div class="field"><label>Setor</label><select id="fltSector"><option value="">Todos</option></select></div>
+          <div class="field"><label>De</label><input id="fltFrom" type="date"></div>
+          <div class="field"><label>Até</label><input id="fltTo" type="date"></div>
+        </div>
+      </div>
+      <p id="histCount" class="muted"></p>
+      <div id="histList"></div>
+    </section>
+
+    <section id="tab-indicadores" class="hidden">
+      <h2>Indicadores</h2>
+      <div class="field"><label>Cidade</label><select id="indCity"><option value="">Todas as cidades</option><option>Fortaleza - CE</option><option>Teresina - PI</option></select></div>
+      <div id="indBody"></div>
+    </section>
+  </main>
+
+  <nav id="bottomNav" class="hidden">
+    <button type="button" data-tab="cadastrar" class="sel">+ Cadastrar</button>
+    <button type="button" data-tab="historico">Histórico</button>
+    <button type="button" data-tab="indicadores">Indicadores</button>
+  </nav>
+</div>
+
+<script>
+const USERS = ['Fabrício de Oliveira', 'Ygor Ricarte', 'Jairo Arraes'];
+const $ = (id) => document.getElementById(id);
+const state = { token: localStorage.getItem('tc_token') || '', user: localStorage.getItem('tc_user') || '', catalog: null, exchanges: [], form: { hospital: '', sector: '', equipment: '', model: '', type: '' } };
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtDate(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+function monthLabel(ym) { const [y, m] = ym.split('-'); const names = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return `${names[+m - 1]}/${y}`; }
+function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { 'content-type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}), ...(opts.headers || {}) } });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401) { logout(); throw new Error('Sessão expirada. Faça login novamente.'); }
+  if (!res.ok) throw new Error(data.error || 'Erro no servidor.');
+  return data;
+}
+
+// ---------- Login ----------
+function renderLoginNames(sel) {
+  $('loginNames').innerHTML = USERS.map((u) => `<button type="button" class="chip${sel === u ? ' sel' : ''}" data-user="${esc(u)}">${esc(u)}</button>`).join('');
+  document.querySelectorAll('#loginNames .chip').forEach((b) => b.onclick = () => { state.loginUser = b.dataset.user; renderLoginNames(state.loginUser); });
+}
+state.loginUser = USERS[0];
+renderLoginNames(state.loginUser);
+async function doLogin() {
+  $('loginErr').classList.add('hidden');
+  try {
+    const data = await api('/api/login', { method: 'POST', body: JSON.stringify({ name: state.loginUser, password: $('loginPass').value }) });
+    state.token = data.token; state.user = data.user;
+    localStorage.setItem('tc_token', data.token); localStorage.setItem('tc_user', data.user);
+    $('loginPass').value = '';
+    await enterApp();
+  } catch (e) { $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden'); }
+}
+$('loginBtn').onclick = doLogin;
+$('loginPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+function logout() {
+  state.token = ''; state.user = '';
+  localStorage.removeItem('tc_token'); localStorage.removeItem('tc_user');
+  $('mainView').classList.add('hidden'); $('bottomNav').classList.add('hidden'); $('logoutBtn').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+}
+$('logoutBtn').onclick = logout;
+
+async function enterApp() {
+  try {
+    const cat = await api('/api/catalog');
+    state.catalog = cat;
+    $('loginView').classList.add('hidden');
+    $('mainView').classList.remove('hidden'); $('bottomNav').classList.remove('hidden'); $('logoutBtn').classList.remove('hidden');
+    $('fLauncher').value = state.user + ' (você)';
+    $('fDate').value = todayIso();
+    renderHospitals(); renderSectorList(); fillFilterSelects();
+    await loadExchanges();
+    showTab('cadastrar');
+  } catch (e) {
+    $('loginErr').textContent = e.message; $('loginErr').classList.remove('hidden');
+    $('loginView').classList.remove('hidden');
+  }
+}
+
+// ---------- Navegação ----------
+function showTab(name) {
+  ['cadastrar', 'historico', 'indicadores'].forEach((t) => $('tab-' + t).classList.toggle('hidden', t !== name));
+  document.querySelectorAll('#bottomNav button').forEach((b) => b.classList.toggle('sel', b.dataset.tab === name));
+  if (name === 'indicadores') renderIndicators();
+  if (name === 'historico') renderHistory();
+}
+document.querySelectorAll('#bottomNav button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+
+// ---------- Cadastrar ----------
+function renderHospitals() {
+  const cities = [...new Set(state.catalog.hospitals.map((h) => h.city))];
+  $('hospitalList').innerHTML = cities.map((city) => `
+    <div class="city-label">${esc(city)}</div>
+    <div class="chips">${state.catalog.hospitals.filter((h) => h.city === city).map((h) => `
+      <button type="button" class="chip${state.form.hospital === h.code ? ' sel' : ''}" data-h="${esc(h.code)}">${esc(h.code)}</button>`).join('')}
+    </div>`).join('');
+  document.querySelectorAll('#hospitalList .chip').forEach((b) => b.onclick = () => {
+    state.form.hospital = b.dataset.h; state.form.sector = ''; state.form.equipment = '';
+    renderHospitals(); renderSectorList(); updateEquip(); validateForm();
+  });
+}
+function sectorsFor(hospital) { return state.catalog.sectors.filter((s) => s.hospital === hospital); }
+function renderSectorList() {
+  const list = state.form.hospital ? sectorsFor(state.form.hospital) : [];
+  $('sectorList').innerHTML = state.form.hospital
+    ? (list.length ? list.map((s) => `<button type="button" class="chip${state.form.sector === s.sector ? ' sel' : ''}" data-s="${esc(s.sector)}" data-e="${esc(s.equipment)}">${esc(s.sector)}<small>${esc(s.equipment)}</small></button>`).join('') : '<p class="muted">Nenhum setor cadastrado para este hospital.</p>')
+    : '<p class="muted">Escolha o hospital para ver os setores.</p>';
+  document.querySelectorAll('#sectorList .chip').forEach((b) => b.onclick = () => {
+    state.form.sector = b.dataset.s; state.form.equipment = b.dataset.e;
+    renderSectorList(); updateEquip(); validateForm();
+  });
+}
+function updateEquip() {
+  $('equipBox').textContent = state.form.equipment ? `${state.form.equipment} (automático)` : 'Escolha o setor para ver o equipamento';
+}
+document.querySelectorAll('[data-model]').forEach((b) => b.onclick = () => {
+  state.form.model = b.dataset.model;
+  document.querySelectorAll('[data-model]').forEach((x) => x.classList.toggle('sel', x === b));
+  validateForm();
+});
+document.querySelectorAll('[data-type]').forEach((b) => b.onclick = () => {
+  state.form.type = b.dataset.type;
+  document.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('sel', x === b));
+  validateForm();
+});
+function validateForm() {
+  $('saveBtn').disabled = !(state.form.hospital && state.form.sector && state.form.equipment && $('fDate').value && state.form.model && state.form.type);
+}
+$('fDate').addEventListener('change', validateForm);
+$('showNewSectorBtn').onclick = () => { $('newSectorBox').classList.toggle('hidden'); };
+$('addSectorBtn').onclick = async () => {
+  $('newSectorErr').classList.add('hidden');
+  const name = $('newSectorName').value.trim();
+  if (!state.form.hospital) { $('newSectorErr').textContent = 'Escolha o hospital primeiro.'; $('newSectorErr').classList.remove('hidden'); return; }
+  if (!name) { $('newSectorErr').textContent = 'Digite o nome do setor.'; $('newSectorErr').classList.remove('hidden'); return; }
+  try {
+    await api('/api/sectors', { method: 'POST', body: JSON.stringify({ hospital: state.form.hospital, sector: name, equipment: $('newSectorEquip').value }) });
+    const cat = await api('/api/catalog'); state.catalog = cat;
+    state.form.sector = name; state.form.equipment = $('newSectorEquip').value;
+    $('newSectorName').value = ''; $('newSectorBox').classList.add('hidden');
+    renderSectorList(); updateEquip(); validateForm();
+  } catch (e) { $('newSectorErr').textContent = e.message; $('newSectorErr').classList.remove('hidden'); }
+};
+$('saveBtn').onclick = async () => {
+  $('saveMsg').innerHTML = '';
+  try {
+    await api('/api/exchanges', { method: 'POST', body: JSON.stringify({ hospital: state.form.hospital, sector: state.form.sector, equipment: state.form.equipment, date: $('fDate').value, model: state.form.model, cartridgeType: state.form.type }) });
+    state.form = { hospital: '', sector: '', equipment: '', model: '', type: '' };
+    document.querySelectorAll('[data-model], [data-type]').forEach((x) => x.classList.remove('sel'));
+    $('fDate').value = todayIso();
+    renderHospitals(); renderSectorList(); updateEquip(); validateForm();
+    await loadExchanges();
+    $('saveMsg').innerHTML = '<div class="ok">Troca salva com sucesso.</div>';
+  } catch (e) { $('saveMsg').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+// ---------- Histórico ----------
+function fillFilterSelects() {
+  $('fltHospital').innerHTML = '<option value="">Todos</option>' + state.catalog.hospitals.map((h) => `<option>${esc(h.code)}</option>`).join('');
+  $('fltSector').innerHTML = '<option value="">Todos</option>' + [...new Set(state.catalog.sectors.map((s) => s.sector))].sort().map((s) => `<option>${esc(s)}</option>`).join('');
+  ['fltCity', 'fltHospital', 'fltSector', 'fltFrom', 'fltTo'].forEach((id) => $(id).addEventListener('change', renderHistory));
+}
+async function loadExchanges() {
+  const data = await api('/api/exchanges');
+  state.exchanges = data.exchanges || [];
+  renderHistory();
+}
+function filteredExchanges() {
+  const city = $('fltCity').value, hosp = $('fltHospital').value, sec = $('fltSector').value, from = $('fltFrom').value, to = $('fltTo').value;
+  return state.exchanges.filter((r) =>
+    (!city || r.city === city) && (!hosp || r.hospital === hosp) && (!sec || r.sector === sec) &&
+    (!from || r.date >= from) && (!to || r.date <= to));
+}
+function renderHistory() {
+  const list = filteredExchanges();
+  const n = list.filter((r) => r.model === 'N - Novo').length;
+  const rr = list.length - n;
+  $('histCount').textContent = `${list.length} registro(s) · ${n} Novo · ${rr} Renovado`;
+  $('histList').innerHTML = list.map((r) => `
+    <div class="rec">
+      <div class="top"><strong>${esc(r.hospital)} · ${esc(r.city)} · ${fmtDate(r.date)}</strong>
+      <span class="badge ${r.model.startsWith('N') ? 'n' : 'r'}">${r.model.startsWith('N') ? 'N · Novo' : 'R · Renovado'}</span></div>
+      <div class="meta">${esc(r.sector)} · <span class="badge type">${esc(r.equipment)}</span> ${r.cartridgeType ? `<span class="badge type">${esc(r.cartridgeType)} amostras</span>` : '<span class="badge type">tipo não informado</span>'}</div>
+      <div class="foot"><span class="by">Lançado por ${esc(r.launcher)}</span>
+      <button type="button" class="del" data-id="${esc(r.id)}">Excluir</button></div>
+    </div>`).join('') || '<p class="muted">Nenhum registro com esses filtros.</p>';
+  document.querySelectorAll('#histList .del').forEach((b) => b.onclick = async () => {
+    if (!b.classList.contains('confirm')) { b.classList.add('confirm'); b.textContent = 'Confirmar exclusão?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('confirm'); b.textContent = 'Excluir'; } }, 4000); return; }
+    try { await api('/api/exchanges?id=' + encodeURIComponent(b.dataset.id), { method: 'DELETE' }); await loadExchanges(); }
+    catch (e) { alert(e.message); }
+  });
+}
+
+// ---------- Indicadores ----------
+function barRows(entries) {
+  const max = Math.max(1, ...entries.map(([, v]) => v));
+  return entries.map(([label, v]) => `
+    <div class="bar-row"><span class="lbl">${esc(label)}</span>
+    <span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.round((v / max) * 100)}%"></span></span>
+    <span class="num">${v}</span></div>`).join('');
+}
+function countBy(list, key) {
+  const m = new Map();
+  list.forEach((r) => { const k = r[key] || '—'; m.set(k, (m.get(k) || 0) + 1); });
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+function renderIndicators() {
+  const city = $('indCity').value;
+  const list = state.exchanges.filter((r) => !city || r.city === city);
+  const total = list.length;
+  const nNovo = list.filter((r) => r.model === 'N - Novo').length;
+  const nRen = total - nNovo;
+  const byMonth = new Map();
+  list.forEach((r) => { const ym = r.date.slice(0, 7); const e = byMonth.get(ym) || { total: 0, n: 0, r: 0 }; e.total++; if (r.model === 'N - Novo') e.n++; else e.r++; byMonth.set(ym, e); });
+  const months = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const byTypeMonth = new Map();
+  list.filter((r) => r.cartridgeType).forEach((r) => { const ym = r.date.slice(0, 7); const e = byTypeMonth.get(ym) || { '150': 0, '300': 0, '450': 0, total: 0 }; e[r.cartridgeType] = (e[r.cartridgeType] || 0) + 1; e.total++; byTypeMonth.set(ym, e); });
+  const typeMonths = [...byTypeMonth.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  // Por ponto ativo
+  const points = new Map();
+  list.forEach((r) => { const k = r.hospital + ' - ' + r.sector; const e = points.get(k) || { hospital: r.hospital, sector: r.sector, equipment: r.equipment, dates: [] }; e.dates.push(r.date); points.set(k, e); });
+  const today = todayIso();
+  const pointRows = [...points.values()].map((p) => {
+    const dates = p.dates.slice().sort();
+    const first = dates[0], last = dates[dates.length - 1];
+    const n = dates.length;
+    const spanDays = (new Date(last) - new Date(first)) / 86400000;
+    const interval = n >= 2 ? spanDays / (n - 1) : null;
+    const next = interval ? new Date(new Date(last).getTime() + interval * 86400000).toISOString().slice(0, 10) : null;
+    return { ...p, n, last, interval, next, late: next ? next < today : false };
+  }).sort((a, b) => (a.next || '9999').localeCompare(b.next || '9999'));
+  // Estimativa de consumo: pontos com 3+ trocas, ritmo = 30/intervalo e 90/intervalo
+  const active = pointRows.filter((p) => p.n >= 3 && p.interval);
+  const est = { d30: 0, d90: 0, eq: {}, model: {} };
+  active.forEach((p) => { est.d30 += 30 / p.interval; est.d90 += 90 / p.interval; est.eq[p.equipment] = (est.eq[p.equipment] || 0) + 30 / p.interval; });
+  const activeEx = list.filter((r) => active.some((p) => p.hospital === r.hospital && p.sector === r.sector));
+  const propN = activeEx.length ? activeEx.filter((r) => r.model === 'N - Novo').length / activeEx.length : 0.5;
+  $('indBody').innerHTML = `
+    <div class="card"><h3>Total de trocas</h3><div style="font-size:34px;font-weight:800">${total}</div>
+    <div class="muted">${nNovo} Novo · ${nRen} Renovado</div></div>
+    <div class="card"><h3>Por hospital</h3>${barRows(countBy(list, 'hospital')) || '<p class="muted">Sem registros.</p>'}</div>
+    <div class="card"><h3>Por equipamento</h3>${barRows(countBy(list, 'equipment')) || '<p class="muted">Sem registros.</p>'}</div>
+    <div class="card"><h3>Por tipo de cartucho</h3>${barRows(countBy(list.filter((r) => r.cartridgeType), 'cartridgeType').map(([k, v]) => [k + ' amostras', v])) || '<p class="muted">Nenhuma troca com tipo informado neste filtro. Os registros antigos importados do vídeo não têm tipo de cartucho.</p>'}</div>
+    <div class="card"><h3>Tipos de cartucho por mês</h3>
+      <div class="trow head ctype"><span>Mês</span><span class="c">150</span><span class="c">300</span><span class="c">450</span><span class="c">Total</span></div>
+      ${typeMonths.map(([ym, e]) => `<div class="trow ctype"><span>${monthLabel(ym)}</span><span class="c">${e['150'] || 0}</span><span class="c">${e['300'] || 0}</span><span class="c">${e['450'] || 0}</span><span class="c t">${e.total}</span></div>`).join('') || '<p class="muted">Nenhuma troca com tipo informado.</p>'}
+    </div>
+    <div class="card"><h3>Trocas por mês</h3>
+      <div class="trow head month"><span>Mês</span><span class="c">Total</span><span class="c">Novos</span><span class="c">Renovados</span></div>
+      ${months.map(([ym, e]) => `<div class="trow month"><span>${monthLabel(ym)}</span><span class="c t">${e.total}</span><span class="c n">${e.n}</span><span class="c r">${e.r}</span></div>`).join('') || '<p class="muted">Sem registros.</p>'}
+    </div>
+    <div class="card"><h3>Por usuário</h3>${barRows(countBy(list, 'launcher')) || '<p class="muted">Sem registros.</p>'}</div>
+    <div class="card"><h3>Por ponto ativo</h3>
+      ${pointRows.map((p) => `<div class="point"><div class="p-top"><strong>${esc(p.hospital)} - ${esc(p.sector)}</strong>${p.late ? '<span class="badge late">Atrasado</span>' : ''}</div>
+      <div class="p-meta">Trocas ${p.n} · Última ${fmtDate(p.last)}${p.interval ? ` · Intervalo médio ${p.interval.toFixed(1)} dias · Próxima estimada ${fmtDate(p.next)}` : ''}</div></div>`).join('') || '<p class="muted">Sem registros.</p>'}
+    </div>
+    <div class="card"><h3>Estimativa de consumo</h3>
+      <p class="muted" style="margin-top:0">Estimativa pelo ritmo histórico de cada ponto (intervalo médio). Considera apenas pontos com 3 ou mais trocas (${active.length} de ${pointRows.length} pontos).</p>
+      <p>Próximos 30 dias: <strong>≈ ${est.d30.toFixed(0)}</strong> &nbsp;·&nbsp; Próximos 90 dias: <strong>≈ ${est.d90.toFixed(0)}</strong></p>
+      <p class="muted">30 dias por equipamento: ${Object.entries(est.eq).map(([k, v]) => `${esc(k)}: ${v.toFixed(1)}`).join(' · ') || '—'}<br>
+      30 dias por modelo: N - Novo: ${(est.d30 * propN).toFixed(1)} · R - Renovado: ${(est.d30 * (1 - propN)).toFixed(1)}</p>
+    </div>`;
+}
+$('indCity').addEventListener('change', renderIndicators);
+
+// ---------- Início ----------
+if (state.token && state.user) { enterApp(); }
+</script>
+</body>
+</html>
